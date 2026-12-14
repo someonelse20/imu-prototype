@@ -47,16 +47,22 @@ def read_serial(port, filename, baudrate=115200, timeout=0.1, duration=None):
                     print(f"[+] Duration ({duration}s) reached. Stopping.")
                     break
 
-                data = set.read(set.in_waiting or 1)
-                if data:
-                    line = data.decode("utf-8").strip()
-                    print(line)
-                    try:
-                        obj = json.loads(line)
-                        f.write(line + "\n")
-                    except json.JSONDecodeError:
-                        # Skip invalid JSONL lines
-                        pass
+                if set.in_waiting > 0:
+                    waiting = set.in_waiting
+                    data = set.read(set.in_waiting)
+                    for line in data.decode("utf-8").splitlines():
+                        line = line.strip()
+                        if line:
+                            line = line.replace("'", '"')
+                            try:
+                                obj = json.loads(line)
+                                f.write(line + "\n")
+                            except json.JSONDecodeError:
+                                pass
+                elif set.in_waiting == 0:
+                    time.sleep(0.005)
+
+                time.sleep(0.2)
         print("[+] Done!")
     except KeyboardInterrupt:
         print("\n[+] Interrupted by user.")
